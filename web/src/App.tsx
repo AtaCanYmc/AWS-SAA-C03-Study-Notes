@@ -280,7 +280,8 @@ export const App: React.FC = () => {
       if (filterStatus === 'bookmarked' && !bookmarks.has(q.id)) {
         return false;
       }
-      if (filterStatus === 'unanswered' && history[q.id]) {
+      // Keep questions answered since the filter was applied, so their explanation stays readable
+      if (filterStatus === 'unanswered' && history[q.id] && !revealedQuestions[q.id]) {
         return false;
       }
       if (filterStatus === 'correct' && !history[q.id]?.isCorrect) {
@@ -304,7 +305,7 @@ export const App: React.FC = () => {
       }
       return true;
     });
-  }, [questionsData, selectedModule, selectedDomain, selectedService, filterStatus, searchQuery, bookmarks, history]);
+  }, [questionsData, selectedModule, selectedDomain, selectedService, filterStatus, searchQuery, bookmarks, history, revealedQuestions]);
 
   // Clamp current index when filter changes
   useEffect(() => {
@@ -810,7 +811,13 @@ export const App: React.FC = () => {
               </button>
               <button
                 className={`tab-filter-btn ${filterStatus === 'unanswered' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('unanswered')}
+                onClick={() => {
+                  // Answers persist in history; clearing this drops answered questions from the list
+                  setRevealedQuestions({});
+                  setFilterStatus('unanswered');
+                  // The list may shrink, so hold on to the current question by id
+                  if (currentQ) setPendingJump({ id: currentQ.id });
+                }}
               >
                 {t.statusUnanswered}
               </button>
