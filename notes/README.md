@@ -1,6 +1,6 @@
 # Study notes / Çalışma notları
 
-[← Back to the main README](../README.md) · [Practice app / Çalışma uygulaması](https://atacanymc.github.io/AWS-SAA-C03-Study-Notes/)
+[← Back to the main README](../README.md) · [Practice app / Çalışma uygulaması](https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/)
 
 1,766 SAA-C03 questions in three modules. Every module exists in English and Turkish.
 
