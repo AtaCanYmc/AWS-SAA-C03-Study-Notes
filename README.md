@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://atacanymc.github.io/AWS-SAA-C03-Study-Notes/">
+  <a href="https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/">
     <img src="assets/logo.svg" alt="AWS Solutions Architect Associate (SAA-C03) study notes" width="100%">
   </a>
 </p>
@@ -8,7 +8,7 @@
 
 1,766 practice questions for the AWS Certified Solutions Architect - Associate exam, in English and Turkish. Each one has an answer key and an explanation. Practice in the browser or read everything as Markdown.
 
-**[Open the practice app](https://atacanymc.github.io/AWS-SAA-C03-Study-Notes/)** · [Read the notes](notes/README.md) · [Report a wrong answer](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/issues/new?template=question_correction.yml)
+**[Open the practice app](https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/)** · [Read the notes](notes/README.md) · [Report a wrong answer](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/issues/new?template=question_correction.yml)
 
 [![CI](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/actions/workflows/ci.yml/badge.svg)](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/actions/workflows/ci.yml)
 [![Deploy](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/actions/workflows/deploy-pages.yml)
@@ -41,7 +41,7 @@ Module 03 explanations are written in Turkish in both language tracks.
 
 ## Practice app
 
-The app runs at [atacanymc.github.io/AWS-SAA-C03-Study-Notes](https://atacanymc.github.io/AWS-SAA-C03-Study-Notes/). It needs no account.
+The app runs at [atacanymc.com.tr/AWS-SAA-C03-Study-Notes](https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/). It needs no account.
 
 - **Filter** by module, exam domain, AWS service, answer status or keyword.
 - **Resume** at your first unanswered question.
