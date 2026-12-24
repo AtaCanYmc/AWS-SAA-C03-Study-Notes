@@ -20,15 +20,18 @@ build: ## Build web application for production
 preview: ## Preview the production build of the web app
 	@$(NPM) --prefix web run preview
 
-export: ## Parse notes and export structured questions to web/src/data/questions.json
+export: ## Regenerate web/src/data from the notes (maintainer only, needs scripts/)
 	@$(PYTHON) scripts/export_questions.py
 
-translate: ## Run English to Turkish translation sync script
+translate: ## Run English to Turkish translation sync (maintainer only, needs scripts/)
 	@$(PYTHON) scripts/translate_notes.py
 
 py-check: ## Verify syntax of Python scripts
-	@$(PYTHON) -m py_compile scripts/*.py
-	@echo "Python syntax check passed."
+	@if [ -d scripts ]; then \
+		$(PYTHON) -m py_compile scripts/*.py && echo "Python syntax check passed."; \
+	else \
+		echo "scripts/ is not part of the public repository, skipping Python check."; \
+	fi
 
 lint: ## Run markdownlint on documentation and notes
 	@npx --yes markdownlint-cli "**/*.md" --ignore node_modules --ignore web/node_modules

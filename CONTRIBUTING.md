@@ -1,47 +1,49 @@
-# Contributing Guidelines
+# Contributing
 
-Contributions to improve notes, formatting, and conversion tooling are welcome.
+Corrections, clearer explanations and app improvements are welcome. Keep discussion professional and focused on technical accuracy.
 
-## Code of Conduct
+## Report a problem
 
-Maintain professional communication and focus strictly on constructive technical feedback and study accuracy.
+- **Wrong answer or explanation:** use the [question correction form](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/issues/new?template=question_correction.yml). Include a link to the AWS documentation that supports your correction.
+- **Idea or app feature:** use the [feature request form](https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes/issues/new?template=feature_request.yml).
+- **Security issue:** follow [SECURITY.md](SECURITY.md). Do not open a public issue.
 
-## Commit Message Conventions
+## Correct a question
 
-This repository follows the [Conventional Commits](https://www.conventionalcommits.org/) specification:
+Each question appears in four places. Update all of them so the formats stay in sync:
 
-- `feat:` Adds a new study module, script capability, or parser feature.
-- `fix:` Corrects an answer key, typo, broken markdown link, or conversion bug.
-- `docs:` Updates documentation, governance files, or study guides.
-- `refactor:` Restructures conversion logic without altering functional output.
-- `chore:` Maintenance tasks, dependency updates, or gitignore adjustments.
+1. `notes/en/<module>/sections/section-XX-....md`
+2. `notes/en/<module>/notes.md`
+3. `notes/tr/<module>/sections/section-XX-....md`
+4. `notes/tr/<module>/notes.md`
 
-Example:
+If you do not speak one of the languages, say so in the pull request and the maintainer will handle it.
 
-```text
-feat(converter): add chunking support for sub-module notes
-fix(docs): resolve broken relative links in section index
+Do not edit `web/src/data/` by hand. The maintainer regenerates it from the notes, so your correction reaches the app after that step.
+
+## Change the app
+
+Setup and structure are described in [web/README.md](web/README.md). Add interface text to both languages in `web/src/i18n.ts`, and check your change in light and dark themes and at phone width.
+
+## Check your work
+
+```bash
+make validate
+make build
 ```
 
-## Branch Strategy
+`make validate` checks the repository structure and lints the Markdown. `make build` type-checks and builds the app. CI runs the same checks on every pull request.
 
-1. Branch off `main` with a descriptive prefix:
-   - `feature/<name>`
-   - `fix/<name>`
-   - `docs/<name>`
-2. Keep individual pull requests scoped to a single topic.
+## Open a pull request
 
-## Local Verification
+1. Branch from `main` using `feature/<name>`, `fix/<name>` or `docs/<name>`.
+2. Keep each pull request to one topic.
+3. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) format:
 
-Before submitting a pull request, verify that:
-
-1. Python scripts execute without syntax or runtime errors:
-
-   ```bash
-   python3 -m py_compile scripts/*.py
+   ```text
+   fix(notes): correct the answer key for module 01 question 128
+   feat(web): add a filter for exam domains
+   docs: clarify how to run the app locally
    ```
 
-
-2. Markdown links and table formatting render correctly in a local viewer or linter.
-3. No raw proprietary binaries or personal credentials are committed.
-
+Never commit credentials or copyrighted source documents.

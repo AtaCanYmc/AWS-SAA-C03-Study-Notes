@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Critical security patches and vulnerability remediation are actively maintained for the current repository baseline.
+The live site and all fixes are built from `main`. There are no tagged releases.
 
 | Version | Supported |
 | :--- | :--- |
-| Main (HEAD) | Yes |
-| Tagged Releases | Yes |
+| `main` | Yes |
+| Forks and older commits | No |
 
 ## Reporting a Vulnerability
 
