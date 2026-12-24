@@ -7,15 +7,7 @@ const basePath = process.env.BASE_PATH || '/AWS-SAA-C03-Study-Notes/';
 export default defineConfig({
   base: basePath,
   build: {
-    chunkSizeWarningLimit: 5000,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'questions-en': ['./src/data/questions_en.json'],
-          'questions-tr': ['./src/data/questions_tr.json'],
-        }
-      }
-    }
+    chunkSizeWarningLimit: 5000
   },
   plugins: [
     react(),
@@ -25,7 +17,7 @@ export default defineConfig({
       manifest: {
         name: 'AWS SAA-C03 Interactive Quiz & Study App',
         short_name: 'AWS Quiz',
-        description: 'Offline-ready interactive AWS Solutions Architect Associate (SAA-C03) quiz and practice tool with 1,766 verified questions.',
+        description: '1,766 AWS Solutions Architect Associate (SAA-C03) practice questions with explanations, in English and Turkish.',
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',
@@ -47,7 +39,8 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+        globIgnores: ['og-image.png']
       }
     })
   ]
