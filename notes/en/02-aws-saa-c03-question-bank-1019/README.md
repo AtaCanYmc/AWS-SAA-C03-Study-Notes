@@ -8,7 +8,7 @@ Extensive collection of 1019 practice questions with correct answers and archite
 
 | Property | Value |
 | :--- | :--- |
-| Total Questions / Items | 1,020 |
+| Total Questions / Items | 1,019 |
 | Consolidated File | [`notes.md`](./notes.md) |
 | Chunk Size | 100 questions per section |
 

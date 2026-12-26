@@ -2,16 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AWS SAA-C03 Practice Questions and Study Notes</title>
+    <meta name="description" content="1,766 AWS Solutions Architect Associate (SAA-C03) practice questions with explanations, in English and Turkish. Free, works offline, no account." />
+    <link rel="canonical" href="https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="alternate icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
-    <meta name="description" content="AWS Certified Solutions Architect Associate (SAA-C03) Offline Quiz PWA" />
-    <title>AWS SAA-C03 Practice & Quiz PWA</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/" />
+    <meta property="og:title" content="AWS SAA-C03 Practice Questions and Study Notes" />
+    <meta property="og:description" content="1,766 practice questions with explanations, in English and Turkish. Free, works offline, no account." />
+    <meta property="og:image" content="https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AWS SAA-C03 practice app overview page" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Apply the saved theme before first paint to avoid a flash. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('aws_quiz_theme');
+        document.documentElement.dataset.theme =
+          saved === 'dark' || saved === 'light'
+            ? saved
+            : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      The practice app needs JavaScript. You can read every question as Markdown on
+      <a href="https://github.com/AtaCanYmc/AWS-SAA-C03-Study-Notes">GitHub</a>.
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

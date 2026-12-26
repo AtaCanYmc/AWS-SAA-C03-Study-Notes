@@ -8,7 +8,7 @@ Onaylanmış doğru cevap anahtarları ve mimari kavram özetleri içeren 1019 s
 
 | Özellik | Değer |
 | :--- | :--- |
-| Toplam Soru Sayısı | 1,020 |
+| Toplam Soru Sayısı | 1.019 |
 | Birleştirilmiş Tek Dosya | [`notes.md`](./notes.md) |
 | Bölüm Sayısı | 11 Bölüm |
 

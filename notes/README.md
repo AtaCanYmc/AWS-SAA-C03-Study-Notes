@@ -1,29 +1,21 @@
-# AWS Certified Solutions Architect Associate (SAA-C03) - Study Notes Repository
+# Study notes / Çalışma notları
 
-[← Back to Main Repository](../README.md)
+[← Back to the main README](../README.md) · [Practice app / Çalışma uygulaması](https://atacanymc.com.tr/AWS-SAA-C03-Study-Notes/)
 
-This directory hosts the complete study materials, question banks, and architectural scenario breakdowns for the AWS SAA-C03 examination, organized into dual-language workspaces:
+1,766 SAA-C03 questions in three modules. Every module exists in English and Turkish.
 
----
+Üç modülde 1.766 SAA-C03 sorusu. Her modülün İngilizce ve Türkçe sürümü vardır.
 
-## 🌐 Language Directories / Dil Seçenekleri
+| Module / Modül | Questions / Soru | English | Türkçe |
+| :--- | ---: | :--- | :--- |
+| 01 Architectural scenarios / Mimari senaryolar | 684 | [Open](en/01-aws-certified-solutions-architect-associate-saa-c03/README.md) | [Aç](tr/01-aws-certified-solutions-architect-associate-saa-c03/README.md) |
+| 02 Question bank / Soru bankası | 1,019 | [Open](en/02-aws-saa-c03-question-bank-1019/README.md) | [Aç](tr/02-aws-saa-c03-question-bank-1019/README.md) |
+| 03 Annotated questions / Açıklamalı sorular | 63 | [Open](en/03-caa-exam-questions-explained/README.md) | [Aç](tr/03-caa-exam-questions-explained/README.md) |
 
-| Directory | Language | Description / Açıklama | Modules |
-| :--- | :--- | :--- | :---: |
-| [`en/`](./en/) | **English** | Complete question pool with verified answer keys, AWS architectural concept callouts, and official AWS documentation references. | 3 Modules (1,766 Q) |
-| [`tr/`](./tr/) | **Türkçe** | Soru metinleri, tüm seçenekler (A, B, C, D) ve detaylı mimari çözüm gerekçeleriyle birebir Türkçe hazırlanmış çalışma notları ve soru havuzu. | 3 Modül (1.766 Soru) |
+Module 03 explanations are in Turkish in both tracks. / Modül 03 açıklamaları iki sürümde de Türkçedir.
 
----
+## Files in each module / Modül dosyaları
 
-## 📂 Modules Structure / Modül Yapısı
-
-### 1. `01-aws-certified-solutions-architect-associate-saa-c03`
-- **EN:** Architectural scenario breakdowns and practice items with concept notes (~684 Q).
-- **TR:** AWS mimari senaryoları ve çözüm gerekçeli pratik soruları (~684 Soru).
-
-### 2. `02-aws-saa-c03-question-bank-1019`
-- **EN:** Comprehensive 1019-question practice exam bank with architectural summaries and answer keys.
-- **TR:** 1019 soruluk kapsamlı soru bankası, mimari analizler ve onaylı çözüm anahtarları.
-
-### 3. `03-caa-exam-questions-explained`
-- **EN & TR:** 63 core exam scenarios with in-depth solution rationale and direct official AWS documentation links.
+- `README.md`: section list with a progress checklist / bölüm listesi ve ilerleme takibi
+- `sections/`: 25 to 100 questions per file, suited to GitHub and mobile / dosya başına 25-100 soru, GitHub ve mobil için uygun
+- `notes.md`: the whole module in one file, suited to search in a local editor / modülün tamamı tek dosyada, yerel düzenleyicide arama için uygun

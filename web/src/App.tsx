@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import {
   Search,
   BookOpen,
@@ -28,8 +28,8 @@ import {
   ChevronUp
 } from 'lucide-react';
 import type { Question, FilterStatus } from './types';
-import questionsEn from './data/questions_en.json';
-import questionsTr from './data/questions_tr.json';
+import { DOMAINS, REPO_URL, TOTAL_QUESTIONS, isInDomain } from './catalog';
+import { Home } from './Home';
 import { translations, Language } from './i18n';
 import {
   exportQuestionsPdf,
@@ -39,10 +39,30 @@ import {
   exportProgressCsv
 } from './export';
 
-const questionsDataset: Record<Language, Question[]> = {
-  en: questionsEn as Question[],
-  tr: questionsTr as Question[],
+// Each language set is over 3 MB, so load only the active one.
+const loadQuestions: Record<Language, () => Promise<Question[]>> = {
+  en: () => import('./data/questions_en.json').then(m => m.default as Question[]),
+  tr: () => import('./data/questions_tr.json').then(m => m.default as Question[]),
 };
+
+const NO_QUESTIONS: Question[] = [];
+
+/** Render the **bold** Markdown used in explanations. */
+const renderBold = (text: string) =>
+  text.split(/\*\*([^*]+)\*\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
+type View = 'home' | 'practice';
+
+/** Question id from a shared link: `?q=mod1-q1` or `#mod1-q1`. */
+const linkedQuestionId = () =>
+  new URLSearchParams(window.location.search).get('q')?.trim() ||
+  window.location.hash.replace('#', '').trim() ||
+  null;
+
+const viewFromLocation = (): View =>
+  linkedQuestionId() || new URLSearchParams(window.location.search).get('view') === 'practice'
+    ? 'practice'
+    : 'home';
 
 export const App: React.FC = () => {
   // Theme State
@@ -77,6 +97,7 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => {
+    document.documentElement.lang = lang;
     try {
       localStorage.setItem('aws_quiz_lang', lang);
     } catch (e) {
@@ -84,9 +105,41 @@ export const App: React.FC = () => {
     }
   }, [lang]);
 
-  const questionsData = useMemo(() => {
-    return questionsDataset[lang] || questionsEn;
-  }, [lang]);
+  // Question Data
+  const [datasets, setDatasets] = useState<Partial<Record<Language, Question[]>>>({});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const questionsData = datasets[lang] ?? NO_QUESTIONS;
+  const isLoaded = datasets[lang] !== undefined;
+
+  useEffect(() => {
+    if (isLoaded || loadFailed) return;
+    let isStale = false;
+    loadQuestions[lang]()
+      .then(data => setDatasets(prev => ({ ...prev, [lang]: data })))
+      .catch(e => {
+        console.error(e);
+        if (!isStale) setLoadFailed(true);
+      });
+    return () => {
+      isStale = true;
+    };
+  }, [lang, isLoaded, loadFailed]);
+
+  // View: overview page or practice workbench, mirrored in the URL
+  const [view, setView] = useState<View>(viewFromLocation);
+
+  useEffect(() => {
+    const syncView = () => setView(viewFromLocation());
+    window.addEventListener('popstate', syncView);
+    return () => window.removeEventListener('popstate', syncView);
+  }, []);
+
+  const navigate = (next: View) => {
+    if (next === view) return;
+    window.history.pushState(null, '', next === 'practice' ? '?view=practice' : window.location.pathname);
+    setView(next);
+    window.scrollTo(0, 0);
+  };
 
   const t = translations[lang];
 
@@ -105,7 +158,11 @@ export const App: React.FC = () => {
       setDeferredPrompt(e);
     };
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+  }, []);
 
+  useEffect(() => {
+    if (view !== 'practice') return;
     const isMobileDevice = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
     const isDismissed = localStorage.getItem('aws_pwa_prompt_dismissed') === 'true';
@@ -116,11 +173,7 @@ export const App: React.FC = () => {
       }, 700);
       return () => clearTimeout(timer);
     }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-    };
-  }, []);
+  }, [view]);
 
   const handleInstallPwa = async () => {
     if (deferredPrompt) {
@@ -148,6 +201,7 @@ export const App: React.FC = () => {
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedModule, setSelectedModule] = useState('all');
+  const [selectedDomain, setSelectedDomain] = useState('all');
   const [selectedService, setSelectedService] = useState('all');
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -156,10 +210,11 @@ export const App: React.FC = () => {
     let count = 0;
     if (searchQuery.trim()) count++;
     if (selectedModule !== 'all') count++;
+    if (selectedDomain !== 'all') count++;
     if (selectedService !== 'all') count++;
     if (filterStatus !== 'all') count++;
     return count;
-  }, [searchQuery, selectedModule, selectedService, filterStatus]);
+  }, [searchQuery, selectedModule, selectedDomain, selectedService, filterStatus]);
 
   // Navigation & Answers
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -216,13 +271,17 @@ export const App: React.FC = () => {
       if (selectedModule !== 'all' && q.module !== selectedModule) {
         return false;
       }
+      if (selectedDomain !== 'all' && !isInDomain(q.domain, selectedDomain)) {
+        return false;
+      }
       if (selectedService !== 'all' && !q.services.includes(selectedService)) {
         return false;
       }
       if (filterStatus === 'bookmarked' && !bookmarks.has(q.id)) {
         return false;
       }
-      if (filterStatus === 'unanswered' && history[q.id]) {
+      // Keep questions answered since the filter was applied, so their explanation stays readable
+      if (filterStatus === 'unanswered' && history[q.id] && !revealedQuestions[q.id]) {
         return false;
       }
       if (filterStatus === 'correct' && !history[q.id]?.isCorrect) {
@@ -246,11 +305,11 @@ export const App: React.FC = () => {
       }
       return true;
     });
-  }, [questionsData, selectedModule, selectedService, filterStatus, searchQuery, bookmarks, history]);
+  }, [questionsData, selectedModule, selectedDomain, selectedService, filterStatus, searchQuery, bookmarks, history, revealedQuestions]);
 
   // Clamp current index when filter changes
   useEffect(() => {
-    if (currentIndex >= filteredQuestions.length) {
+    if (filteredQuestions.length > 0 && currentIndex >= filteredQuestions.length) {
       setCurrentIndex(0);
     }
   }, [filteredQuestions.length, currentIndex]);
@@ -305,28 +364,39 @@ export const App: React.FC = () => {
 
   const [isShareCopied, setIsShareCopied] = useState(false);
 
-  // Deep-linking via ?q=id or #id on initial load
-  const [initialQId] = useState<string | null>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const qFromQuery = params.get('q');
-      if (qFromQuery) return qFromQuery.trim();
-      const hash = window.location.hash.replace('#', '').trim();
-      if (hash) return hash;
-      return null;
-    } catch {
-      return null;
-    }
+  // One-time jump, applied once questions are loaded: a shared question or the first unanswered one
+  const [pendingJump, setPendingJump] = useState<{ id: string } | 'first-unanswered' | null>(() => {
+    const id = linkedQuestionId();
+    return id ? { id } : null;
   });
 
-  useEffect(() => {
-    if (initialQId && filteredQuestions.length > 0) {
-      const targetIdx = filteredQuestions.findIndex(q => q.id.toLowerCase() === initialQId.toLowerCase());
-      if (targetIdx !== -1) {
-        setCurrentIndex(targetIdx);
-      }
-    }
-  }, [initialQId, filteredQuestions]);
+  // Layout effect: the jump must settle before the next key press, or answering would re-trigger it.
+  useLayoutEffect(() => {
+    if (!pendingJump || !isLoaded) return;
+    const targetIdx = filteredQuestions.findIndex(q =>
+      pendingJump === 'first-unanswered'
+        ? !history[q.id]
+        : q.id.toLowerCase() === pendingJump.id.toLowerCase()
+    );
+    setCurrentIndex(Math.max(targetIdx, 0));
+    setPendingJump(null);
+  }, [pendingJump, isLoaded, filteredQuestions, history]);
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedModule('all');
+    setSelectedDomain('all');
+    setSelectedService('all');
+    setFilterStatus('all');
+  };
+
+  const startPractice = (filter: { module?: string; domain?: string } = {}) => {
+    clearFilters();
+    setSelectedModule(filter.module ?? 'all');
+    setSelectedDomain(filter.domain ?? 'all');
+    setPendingJump('first-unanswered');
+    navigate('practice');
+  };
 
   const handleShareQuestion = async () => {
     if (!currentQ) return;
@@ -463,6 +533,8 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         if (isExportOpen) setIsExportOpen(false);
         if (showPwaModal) setShowPwaModal(false);
+      } else if (view !== 'practice' || isExportOpen || showPwaModal) {
+        return;
       } else if (e.key === 'ArrowRight') {
         if (currentIndex < filteredQuestions.length - 1) {
           setCurrentIndex(i => i + 1);
@@ -484,7 +556,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, filteredQuestions.length, currentQ, userSelections, isExportOpen]);
+  }, [currentIndex, filteredQuestions.length, currentQ, userSelections, history, isExportOpen, showPwaModal, view]);
 
   // Export actions
   const onExportAllPdf = () => {
@@ -564,20 +636,20 @@ export const App: React.FC = () => {
       {/* Broadsheet Masthead */}
       <header className="broadsheet-masthead">
         <div className="masthead-inner">
-          <div className="masthead-brand">
-            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="AWS SAA-C03 Logo" className="brand-logo-img" />
-            <div className="brand-details">
-              <h1 className="brand-title-full">Solutions Architect Associate (SAA-C03)</h1>
-              <h1 className="brand-title-short">AWS SAA-C03</h1>
+          <button className="masthead-brand" onClick={() => navigate('home')} title={t.homeLabel}>
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={34} height={34} className="brand-logo-img" />
+            <span className="brand-details">
+              <strong className="brand-title-full">Solutions Architect Associate (SAA-C03)</strong>
+              <strong className="brand-title-short">AWS SAA-C03</strong>
               <span className="brand-subtitle">{t.brandSubtitle}</span>
-            </div>
-          </div>
+            </span>
+          </button>
 
           <div className="masthead-tools-group">
             <div className="masthead-hud">
-              <div className="hud-cell" title={`${t.progress}: ${totalAnswered} / ${questionsData.length}`}>
+              <div className="hud-cell" title={`${t.progress}: ${totalAnswered} / ${TOTAL_QUESTIONS}`}>
                 <Award size={14} color="var(--color-focus)" />
-                <span><span className="hud-cell-label">{t.progress}: </span><strong>{totalAnswered}</strong> / {questionsData.length}</span>
+                <span><span className="hud-cell-label">{t.progress}: </span><strong>{totalAnswered}</strong> / {TOTAL_QUESTIONS}</span>
               </div>
               <div className="hud-cell" title={`${t.accuracy}: ${accuracy}%`}>
                 <CheckCircle2 size={14} color="var(--color-correct)" />
@@ -593,6 +665,7 @@ export const App: React.FC = () => {
             <div className="masthead-controls">
               <button
                 className="tool-badge-btn tool-export-btn"
+                disabled={!isLoaded}
                 onClick={() => setIsExportOpen(true)}
                 title={t.exportBtn}
                 aria-label={t.exportBtn}
@@ -603,9 +676,12 @@ export const App: React.FC = () => {
 
               <button
                 className="tool-badge-btn"
-                onClick={() => setLang(l => (l === 'en' ? 'tr' : 'en'))}
+                onClick={() => {
+                  setLoadFailed(false);
+                  setLang(l => (l === 'en' ? 'tr' : 'en'));
+                }}
                 title={t.langToggle}
-                aria-label={t.langToggle}
+                aria-label={`${lang.toUpperCase()}: ${t.langToggle}`}
               >
                 <Globe size={13} />
                 <span>{lang.toUpperCase()}</span>
@@ -624,8 +700,11 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Workbench Body */}
+      {view === 'home' ? (
+        <Home lang={lang} questions={questionsData} history={history} onStart={startPractice} />
+      ) : (
       <main className="workbench-body">
+        <h1 className="sr-only">{t.homeTitle}</h1>
         {/* Mobile Filter Toggle Bar (visible <= 860px via CSS) */}
         <div className="mobile-filter-bar">
           <button
@@ -688,6 +767,22 @@ export const App: React.FC = () => {
             </select>
           </div>
 
+          {/* Exam Domain Filter */}
+          <div className="rail-section">
+            <label className="rail-label" htmlFor="domain-select">{t.domainFilter}</label>
+            <select
+              id="domain-select"
+              className="rail-select"
+              value={selectedDomain}
+              onChange={e => setSelectedDomain(e.target.value)}
+            >
+              <option value="all">{t.allDomains}</option>
+              {DOMAINS.map(({ id }) => (
+                <option key={id} value={id}>{id}. {t.domainNames[id]}</option>
+              ))}
+            </select>
+          </div>
+
           {/* Service Filter */}
           <div className="rail-section">
             <label className="rail-label" htmlFor="service-select">{t.serviceFilter}</label>
@@ -716,7 +811,13 @@ export const App: React.FC = () => {
               </button>
               <button
                 className={`tab-filter-btn ${filterStatus === 'unanswered' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('unanswered')}
+                onClick={() => {
+                  // Answers persist in history; clearing this drops answered questions from the list
+                  setRevealedQuestions({});
+                  setFilterStatus('unanswered');
+                  // The list may shrink, so hold on to the current question by id
+                  if (currentQ) setPendingJump({ id: currentQ.id });
+                }}
               >
                 {t.statusUnanswered}
               </button>
@@ -761,7 +862,22 @@ export const App: React.FC = () => {
 
         {/* Workbench Scenario Canvas */}
         <section className="scenario-canvas">
-          {filteredQuestions.length === 0 ? (
+          {!isLoaded ? (
+            <div className="empty-canvas" role="status">
+              {loadFailed ? (
+                <>
+                  <h2>{t.loadErrorTitle}</h2>
+                  <p>{t.loadErrorDesc}</p>
+                  {/* Browsers cache a failed module import, so retry with a full reload. */}
+                  <button className="nav-tool-btn btn-primary-action" onClick={() => window.location.reload()}>
+                    {t.retry}
+                  </button>
+                </>
+              ) : (
+                <p>{t.loadingQuestions}</p>
+              )}
+            </div>
+          ) : filteredQuestions.length === 0 ? (
             <div className="empty-canvas">
               <Layers size={36} color="var(--color-ink-dim)" />
               <h3>
@@ -789,12 +905,7 @@ export const App: React.FC = () => {
               <button
                 className="nav-tool-btn btn-primary-action"
                 style={{ marginTop: '0.75rem' }}
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedModule('all');
-                  setSelectedService('all');
-                  setFilterStatus('all');
-                }}
+                onClick={clearFilters}
               >
                 <RotateCcw size={14} /> {t.clearFilters}
               </button>
@@ -980,7 +1091,7 @@ export const App: React.FC = () => {
                     </div>
 
                     <div className="proof-explanation-body">
-                      {currentQ.explanation}
+                      {renderBold(currentQ.explanation)}
                     </div>
 
                     {currentQ.officialDocs.length > 0 && (
@@ -1008,18 +1119,24 @@ export const App: React.FC = () => {
           ) : null}
         </section>
       </main>
+      )}
 
       {/* Broadsheet Footer */}
       <footer className="broadsheet-footer">
-        {t.footer}
+        <p>{t.footerDisclaimer}</p>
+        <nav aria-label="GitHub">
+          <a href={REPO_URL}>{t.footerSource}</a>
+          <a href={`${REPO_URL}/issues/new?template=question_correction.yml`}>{t.footerReport}</a>
+          <a href={`${REPO_URL}/blob/main/LICENSE`}>{t.footerLicense}</a>
+        </nav>
       </footer>
 
       {/* Export Modal Dialog */}
       {isExportOpen && (
         <div className="modal-backdrop" onClick={() => setIsExportOpen(false)}>
-          <div className="export-modal" onClick={e => e.stopPropagation()}>
+          <div className="export-modal" role="dialog" aria-modal="true" aria-labelledby="export-title" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{t.exportModalTitle}</h2>
+              <h2 id="export-title">{t.exportModalTitle}</h2>
               <button
                 className="icon-tool-btn"
                 onClick={() => setIsExportOpen(false)}
@@ -1128,13 +1245,13 @@ export const App: React.FC = () => {
       {/* Mobile PWA Install Guidance Modal */}
       {showPwaModal && (
         <div className="modal-backdrop" onClick={() => dismissPwaModal(false)}>
-          <div className="pwa-modal" onClick={e => e.stopPropagation()}>
+          <div className="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="pwa-title" onClick={e => e.stopPropagation()}>
             <div className="pwa-modal-header">
               <div className="pwa-modal-icon">
                 <img src="./apple-touch-icon.png" alt="AWS SAA-C03 Study App" />
               </div>
               <div className="pwa-modal-title-wrap">
-                <h2 className="pwa-modal-title">{t.pwaModalTitle}</h2>
+                <h2 id="pwa-title" className="pwa-modal-title">{t.pwaModalTitle}</h2>
                 <p className="pwa-modal-subtitle">{t.pwaModalSubtitle}</p>
               </div>
               <button
@@ -1148,9 +1265,9 @@ export const App: React.FC = () => {
 
             <div className="pwa-modal-body">
               <div className="pwa-features-grid">
-                <span className="pwa-feature-pill">⚡ {t.pwaFeatureOffline}</span>
-                <span className="pwa-feature-pill">📱 {t.pwaFeatureScreen}</span>
-                <span className="pwa-feature-pill">🚀 {t.pwaFeatureFast}</span>
+                <span className="pwa-feature-pill">{t.pwaFeatureOffline}</span>
+                <span className="pwa-feature-pill">{t.pwaFeatureScreen}</span>
+                <span className="pwa-feature-pill">{t.pwaFeatureFast}</span>
               </div>
 
               <div className="pwa-instructions-box">
@@ -1171,7 +1288,6 @@ export const App: React.FC = () => {
                   </>
                 ) : (
                   <div className="pwa-instruction-step">
-                    <span className="pwa-step-badge">👉</span>
                     <span>{t.pwaAndroidStep}</span>
                   </div>
                 )}
